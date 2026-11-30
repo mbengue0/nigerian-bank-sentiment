@@ -16,6 +16,9 @@ HOW TO RUN
       python code.py --quick          one GRU run instead of three (about 5-7 minutes)
       python code.py --rebuild-data   rebuild dataset.csv from the raw Hugging Face files first
                                       (needs internet and: pip install wordfreq)
+      python code.py --try "the app keeps crashing"
+                                      after one full run: classify your own review(s) with the saved
+                                      models in a few seconds (no text after --try = type reviews one by one)
 
 WHAT dataset.csv CONTAINS
     112,041 Google Play reviews of Nigerian banking apps, already cleaned and split:
@@ -37,10 +40,10 @@ AI ASSISTANCE DISCLOSURE
       dataset; no data, results or annotations were invented.
 
 SECTIONS
+    0. GRU building blocks, and --try                 4. Embeddings + GRU (training)
     1. Data preparation (only with --rebuild-data)    5. Final evaluation (test + unseen bank)
     2. Load the fixed data sets                       6. Error analysis
-    3. Majority class + TF-IDF / logistic regression  7. Summary
-    4. Embeddings + GRU
+    3. Majority class + TF-IDF / logistic regression  7. Summary, saved models
 """
 import argparse
 import hashlib
@@ -91,6 +94,8 @@ SEED = 42
 parser = argparse.ArgumentParser(description="Logistic regression vs GRU on Nigerian banking app reviews")
 parser.add_argument("--quick", action="store_true", help="train one GRU (seed 42) instead of three")
 parser.add_argument("--rebuild-data", action="store_true", help="rebuild dataset.csv from the raw Hugging Face files")
+parser.add_argument("--try", dest="try_texts", nargs="*", metavar="REVIEW",
+                    help="classify your own review(s) with the saved models; no text = interactive mode")
 args = parser.parse_args()
 RESULTS.mkdir(exist_ok=True)
 
@@ -98,6 +103,97 @@ report_lines = []
 def say(line=""):
     print(line, flush=True)
     report_lines.append(line)
+
+
+# =============================================================================
+# 0. GRU BUILDING BLOCKS  (used to train in section 4, and by --try)
+# =============================================================================
+PAD, UNK = 0, 1
+GRU_CFG = {"max_vocab": 30_000, "min_freq": 2, "max_len": 100, "embed_dim": 100, "hidden_dim": 128,
+           "dropout": 0.3, "batch_size": 64, "lr": 1e-3, "max_epochs": 10, "patience": 2, "grad_clip": 1.0}
+torch.set_num_threads(2)   # fixed thread count, as in the reported runs
+
+def tokenize(text):
+    """Lowercase; words keep apostrophes ("don't" is one token); punctuation and emoji are their own tokens."""
+    return re.findall(r"[a-z0-9]+(?:'[a-z]+)?|[^\sa-z0-9]", text.lower())
+
+def build_vocab(token_lists):
+    counts = Counter(tok for toks in token_lists for tok in toks)
+    words = [w for w, c in counts.most_common(GRU_CFG["max_vocab"] - 2) if c >= GRU_CFG["min_freq"]]
+    return {w: i + 2 for i, w in enumerate(words)}          # ids 0 and 1 are <pad> and <unk>
+
+def batches(token_lists, labels, vocab, shuffle):
+    order = list(range(len(token_lists)))
+    if shuffle:
+        random.shuffle(order)
+    for start in range(0, len(order), GRU_CFG["batch_size"]):
+        idx = order[start:start + GRU_CFG["batch_size"]]
+        seqs = [[vocab.get(t, UNK) for t in token_lists[i][:GRU_CFG["max_len"]]] or [UNK] for i in idx]
+        lengths = torch.tensor([len(s) for s in seqs])
+        x = torch.full((len(seqs), int(lengths.max())), PAD, dtype=torch.long)
+        for row, s in enumerate(seqs):
+            x[row, :len(s)] = torch.tensor(s)
+        yield x, lengths, torch.tensor(np.asarray(labels)[idx], dtype=torch.float32)
+
+class GRUClassifier(nn.Module):
+    """Embedding -> one GRU layer -> hidden state at the last real token -> dropout -> one logit."""
+    def __init__(self, vocab_size):
+        super().__init__()
+        self.embedding = nn.Embedding(vocab_size, GRU_CFG["embed_dim"], padding_idx=PAD)
+        self.gru = nn.GRU(GRU_CFG["embed_dim"], GRU_CFG["hidden_dim"], num_layers=1, batch_first=True)
+        self.dropout = nn.Dropout(GRU_CFG["dropout"])
+        self.head = nn.Linear(GRU_CFG["hidden_dim"], 1)
+
+    def forward(self, x, lengths):
+        # packing gives the GRU each review's true length, so padding is never read
+        packed = nn.utils.rnn.pack_padded_sequence(self.embedding(x), lengths, batch_first=True, enforce_sorted=False)
+        _, h_last = self.gru(packed)
+        return self.head(self.dropout(h_last[-1])).squeeze(1)
+
+def gru_proba(model, token_lists, vocab):
+    model.eval()
+    out = []
+    with torch.no_grad():
+        for x, lengths, _ in batches(token_lists, np.zeros(len(token_lists)), vocab, shuffle=False):
+            out.append(torch.sigmoid(model(x, lengths)))
+    return torch.cat(out).numpy()
+
+# ----------------------------------------------------------------------------- --try: classify your own reviews
+def try_reviews(texts):
+    """Classify new reviews with the models saved by a previous full run (results/models/)."""
+    import joblib
+    model_dir = RESULTS / "models"
+    if not (model_dir / "tfidf_lr.joblib").exists() or not (model_dir / "gru_seed42.pt").exists():
+        sys.exit("No saved models yet. Train them first with:  python code.py   (or: python code.py --quick)")
+    lr_model = joblib.load(model_dir / "tfidf_lr.joblib")
+    ckpt = torch.load(model_dir / "gru_seed42.pt", weights_only=False)
+    gru = GRUClassifier(len(ckpt["vocab"]) + 2)
+    gru.load_state_dict(ckpt["state_dict"])
+
+    def show(text):
+        lr_p = lr_model.predict_proba([text])[0, 1]
+        gru_p = gru_proba(gru, [tokenize(text)], ckpt["vocab"])[0]
+        verdict = lambda prob: "positive" if prob >= 0.5 else "negative"
+        print(f'"{text}"')
+        print(f"   TF-IDF + LR : {verdict(lr_p):<8}  (probability positive {lr_p:.2f})")
+        print(f"   GRU         : {verdict(gru_p):<8}  (probability positive {gru_p:.2f})")
+        print()
+
+    if texts:
+        for t in texts:
+            show(t)
+    else:
+        print("Type a review and press Enter (empty line to quit).")
+        while True:
+            t = input("review> ").strip()
+            if not t:
+                break
+            show(t)
+
+
+if args.try_texts is not None:
+    try_reviews(args.try_texts)
+    sys.exit(0)
 
 
 # =============================================================================
@@ -263,56 +359,6 @@ say("strongest negative features: " + ", ".join(names[np.argsort(coef)[:15]]))
 # =============================================================================
 # 4. EMBEDDINGS + GRU  (vocabulary from train, early stopping on validation)
 # =============================================================================
-PAD, UNK = 0, 1
-GRU_CFG = {"max_vocab": 30_000, "min_freq": 2, "max_len": 100, "embed_dim": 100, "hidden_dim": 128,
-           "dropout": 0.3, "batch_size": 64, "lr": 1e-3, "max_epochs": 10, "patience": 2, "grad_clip": 1.0}
-torch.set_num_threads(2)   # fixed thread count, as in the reported runs
-
-def tokenize(text):
-    """Lowercase; words keep apostrophes ("don't" is one token); punctuation and emoji are their own tokens."""
-    return re.findall(r"[a-z0-9]+(?:'[a-z]+)?|[^\sa-z0-9]", text.lower())
-
-def build_vocab(token_lists):
-    counts = Counter(tok for toks in token_lists for tok in toks)
-    words = [w for w, c in counts.most_common(GRU_CFG["max_vocab"] - 2) if c >= GRU_CFG["min_freq"]]
-    return {w: i + 2 for i, w in enumerate(words)}          # ids 0 and 1 are <pad> and <unk>
-
-def batches(token_lists, labels, vocab, shuffle):
-    order = list(range(len(token_lists)))
-    if shuffle:
-        random.shuffle(order)
-    for start in range(0, len(order), GRU_CFG["batch_size"]):
-        idx = order[start:start + GRU_CFG["batch_size"]]
-        seqs = [[vocab.get(t, UNK) for t in token_lists[i][:GRU_CFG["max_len"]]] or [UNK] for i in idx]
-        lengths = torch.tensor([len(s) for s in seqs])
-        x = torch.full((len(seqs), int(lengths.max())), PAD, dtype=torch.long)
-        for row, s in enumerate(seqs):
-            x[row, :len(s)] = torch.tensor(s)
-        yield x, lengths, torch.tensor(np.asarray(labels)[idx], dtype=torch.float32)
-
-class GRUClassifier(nn.Module):
-    """Embedding -> one GRU layer -> hidden state at the last real token -> dropout -> one logit."""
-    def __init__(self, vocab_size):
-        super().__init__()
-        self.embedding = nn.Embedding(vocab_size, GRU_CFG["embed_dim"], padding_idx=PAD)
-        self.gru = nn.GRU(GRU_CFG["embed_dim"], GRU_CFG["hidden_dim"], num_layers=1, batch_first=True)
-        self.dropout = nn.Dropout(GRU_CFG["dropout"])
-        self.head = nn.Linear(GRU_CFG["hidden_dim"], 1)
-
-    def forward(self, x, lengths):
-        # packing gives the GRU each review's true length, so padding is never read
-        packed = nn.utils.rnn.pack_padded_sequence(self.embedding(x), lengths, batch_first=True, enforce_sorted=False)
-        _, h_last = self.gru(packed)
-        return self.head(self.dropout(h_last[-1])).squeeze(1)
-
-def gru_proba(model, token_lists, vocab):
-    model.eval()
-    out = []
-    with torch.no_grad():
-        for x, lengths, _ in batches(token_lists, np.zeros(len(token_lists)), vocab, shuffle=False):
-            out.append(torch.sigmoid(model(x, lengths)))
-    return torch.cat(out).numpy()
-
 say("\n== 4. Embeddings + GRU ==")
 train_tokens = [tokenize(t) for t in train["text"]]
 val_tokens = [tokenize(t) for t in val["text"]]
@@ -472,4 +518,10 @@ summary = {"environment": {"python": platform.python_version(), "sklearn": sklea
            "final_evaluation": final}
 (RESULTS / "results.json").write_text(json.dumps(summary, indent=2))
 (RESULTS / "results.txt").write_text("\n".join(report_lines) + "\n", encoding="utf-8")
+import joblib
+(RESULTS / "models").mkdir(exist_ok=True)
+joblib.dump(lr, RESULTS / "models" / "tfidf_lr.joblib")
+for seed, model in gru_models.items():
+    torch.save({"state_dict": model.state_dict(), "vocab": vocab}, RESULTS / "models" / f"gru_seed{seed}.pt")
+say("Trained models saved in results/models/. Try your own reviews with:  python code.py --try \"your review\"")
 say(f"\nDone. Results saved in {RESULTS}")

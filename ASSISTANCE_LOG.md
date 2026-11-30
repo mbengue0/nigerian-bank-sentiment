@@ -34,3 +34,5 @@ Earlier sessions (per the handoff and slide 9): ChatGPT assisted with project sc
 - Claude merged the pipeline into a single submission file, code.py (python code.py runs everything from
   dataset.csv; --rebuild-data recreates dataset.csv from Hugging Face). Verified: rebuilt dataset.csv is
   identical, and a full run reproduces every reported number.
+- 30 Nov: Claude added `python code.py --try "review"` (classify new reviews with the saved models).
+  Verified: a --quick run gives the same seed-42 and LR results as before.

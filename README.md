@@ -8,6 +8,7 @@ Extension: both models are also tested on a bank never seen in training (Zenith 
 
     pip install pandas numpy scikit-learn torch scipy matplotlib
     python code.py
+    python code.py --try "the app keeps crashing"   # after one full run: classify your own reviews
 
 `code.py` is the whole project in one file. It needs `dataset.csv` in the same folder (build it with `python3 scripts/make_submission.py`, or let `code.py --rebuild-data` download and rebuild it). The numbered scripts below are the development version of the same pipeline, one file per stage.
 
