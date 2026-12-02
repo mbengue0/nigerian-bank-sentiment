@@ -77,7 +77,7 @@ s.addText([
   { text: "CS-4714 Natural Language Processing  ·  Final project presentation", options: { fontSize: 16, color: C.accent4, breakLine: true } },
   { text: "Mouhamadou Mbengue  ·  December 2026", options: { fontSize: 16, color: C.accent4 } },
 ], { placeholder: "body" });
-s.addNotes("Good morning. My project classifies Google Play reviews of Nigerian banking apps as positive or negative, and compares a classic model, TF-IDF with logistic regression, against a neural model, a GRU. I will cover the data, the two models, the results on quality and cost, an extra test on a bank the models never saw, and what the errors tell us.");
+s.addNotes("About 15 seconds. Good morning. My project classifies Google Play reviews of Nigerian banking apps as positive or negative, and compares a classic model, TF-IDF with logistic regression, against a neural model, a GRU. I will cover the data, the two models, the results on quality and cost, an extra test on a bank the models never saw, and what the errors tell us.");
 
 // ================================================================== 2. Problem
 s = content("Introduction", "Problem and research question");
@@ -98,106 +98,63 @@ text(s, "How do TF-IDF + logistic regression and a GRU compare in classification
 text(s, "Hypothesis", { x: 7.0, y: 3.75, w: 5.6, h: 0.45, fontSize: 22, bold: true, color: C.text2 });
 text(s, "The GRU reads words in order, so it might handle negation and “but” better. Logistic regression may be just as good at much lower cost.",
   { x: 7.0, y: 4.25, w: 5.6, h: 1.6, fontSize: 18 });
-s.addNotes("Banks receive thousands of app reviews. Reading them by hand does not scale, so we want to classify them automatically. The question is whether a sequence model like a GRU, which reads words in order, is worth its extra cost compared with a simple linear model on word features. My hypothesis was that the GRU might help with negation and contrast, but logistic regression might be competitive and much cheaper.");
+s.addNotes("About 1 minute. Banks receive thousands of app reviews. Reading them by hand does not scale, so we want to classify them automatically. The question is whether a sequence model like a GRU, which reads words in order, is worth its extra cost compared with a simple linear model on word features. My hypothesis was that the GRU might help with negation and contrast, but logistic regression might be competitive and much cheaper.");
 
-// ================================================================== 3. Data
+
+// ================================================================== 3. Data + cleaning
 pres.addSection({ title: "Data" });
-s = content("Data", "Data: Google Play reviews of 16 Nigerian banks");
-stat(s, 0.75, 1.45, 3.6, "334,415", "public reviews in the dataset");
-stat(s, 4.85, 1.45, 3.6, "16", "banks’ mobile apps (UBA, Access, Zenith, GTBank…)");
-stat(s, 8.95, 1.45, 3.6, "2012–2024", "review years; most from 2019–2023");
-card(s, 0.75, 3.75, 3.6, 1.5); card(s, 4.85, 3.75, 3.6, 1.5); card(s, 8.95, 3.75, 3.6, 1.5);
-text(s, [{ text: "1–2 stars", options: { breakLine: true } }, { text: "Negative (0)", options: { fontSize: 18 } }],
-  { x: 1.0, y: 3.95, w: 3.1, h: 1.1, fontSize: 26, bold: true, color: C.accent3 });
-text(s, [{ text: "3 stars", options: { breakLine: true } }, { text: "Excluded", options: { fontSize: 18 } }],
-  { x: 5.1, y: 3.95, w: 3.1, h: 1.1, fontSize: 26, bold: true, color: C.accent4 });
-text(s, [{ text: "4–5 stars", options: { breakLine: true } }, { text: "Positive (1)", options: { fontSize: 18 } }],
-  { x: 9.2, y: 3.95, w: 3.1, h: 1.1, fontSize: 26, bold: true, color: C.accent2 });
-text(s, "Labels come from stars, not from people reading the text. The models see only the review text.",
-  { x: 0.75, y: 5.55, w: 11.8, h: 0.45, fontSize: 18, bold: true, color: C.text2 });
-text(s, "Source: Federal University Lokoja, “Nigerian Banks: Bank Reviews Dataset Collection”, Hugging Face (Apache-2.0), revision 27d2b6e",
-  { x: 0.75, y: 6.85, w: 11.0, h: 0.35, fontSize: 11, color: C.accent4 });
-s.addNotes("The data is a public Hugging Face dataset from Federal University Lokoja: about 334 thousand Google Play reviews of the mobile apps of 16 Nigerian banks, one file per bank. Each review has text, a star rating and a year. I turned the stars into labels: one or two stars negative, four or five positive, three stars excluded because they are neutral. Important: these labels are weak. Nobody checked that the text matches the stars. The model only ever sees the text.");
-
-// ================================================================== 4. Cleaning
-s = content("Data", "Cleaning: from 334,415 to 100,000 reviews");
+s = content("Data", "Data: 334,415 reviews of 16 Nigerian banks");
+text(s, "Google Play reviews of 16 Nigerian banks’ mobile apps, 2012–2024 (Hugging Face, Federal University Lokoja)",
+  { x: 0.75, y: 1.45, w: 5.2, h: 0.9, fontSize: 16 });
+[["1–2 stars", "  →  Negative (0)", C.accent3], ["3 stars", "  →  excluded", C.accent4], ["4–5 stars", "  →  Positive (1)", C.accent2]]
+  .forEach(([a, b, col], i) => {
+    card(s, 0.75, 2.5 + i * 0.95, 5.2, 0.8);
+    text(s, [{ text: a, options: { bold: true, color: col } }, { text: b, options: { color: col } }],
+      { x: 1.0, y: 2.5 + i * 0.95, w: 4.8, h: 0.8, fontSize: 20, valign: "middle" });
+  });
+text(s, "Labels come from stars, not from people reading the text. The models see only the text.",
+  { x: 0.75, y: 5.45, w: 5.2, h: 0.9, fontSize: 16, bold: true, color: C.text2 });
 s.addChart(pres.charts.BAR, [{
   name: "Reviews remaining",
-  labels: ["Raw reviews", "Non-empty, no 3 stars", "Each text kept once", "Conflicting labels removed",
-    "English filter", "Near-copies removed", "Zenith Bank held out", "Seeded sample"],
+  labels: ["Raw reviews", "No empty or 3-star", "Each text once", "No conflicting labels",
+    "English only", "No near-copies", "Zenith held out", "Random sample"],
   values: [334415, 312104, 197676, 196317, 193793, 186902, 173749, 100000],
 }], Object.assign({
-  x: 0.6, y: 1.4, w: 7.4, h: 5.3, barDir: "bar", catAxisOrientation: "maxMin",
+  x: 6.3, y: 1.35, w: 6.5, h: 5.4, barDir: "bar", catAxisOrientation: "maxMin",
   chartColors: [HEX.accent1], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "#,##0",
   dataLabelFontSize: 13, dataLabelColor: HEX.dk1, catAxisLabelFontSize: 14, catAxisLabelColor: HEX.dk1,
   valAxisHidden: true, valGridLine: { style: "none" }, catGridLine: { style: "none" }, showLegend: false,
-  valAxisMaxVal: 400000, barGapWidthPct: 45, objectName: "cleaning-chart",
+  valAxisMaxVal: 430000, barGapWidthPct: 45, showTitle: true, title: "Cleaning: reviews remaining after each step",
+  titleFontSize: 15, titleColor: HEX.dk2, objectName: "cleaning-chart",
 }, chartText));
-const notes4 = [
-  ["Repeats", "“Great app” appeared hundreds of times; each text is kept once."],
-  ["Conflicts", "Texts rated both high and low (e.g. “good”) have unclear labels and were removed."],
-  ["English", "Keep a review if at least half its words are common English words."],
-  ["Near-copies", "“Great app!!” and “great app” count as one text."],
-];
-notes4.forEach(([h, b], i) => {
-  text(s, h, { x: 8.4, y: 1.55 + i * 1.3, w: 4.2, h: 0.4, fontSize: 18, bold: true, color: C.text2 });
-  text(s, b, { x: 8.4, y: 1.95 + i * 1.3, w: 4.2, h: 0.85, fontSize: 15 });
-});
-s.addNotes("Here is how the raw data became the modelling data. I removed empty reviews and three-star reviews, kept each repeated text only once, and removed texts that got both high and low ratings, because their label is unclear. Then an English filter: a review is kept if at least half its words are common English words. I tested a language-detection tool first but it rejected many English reviews with emoji or capitals. I also merged near-copies like 'Great app!!' and 'great app'. Then I set aside one bank, Zenith, for the extension, and drew a random sample of 100 thousand reviews.");
+text(s, "Source: “Nigerian Banks: Bank Reviews Dataset Collection”, Hugging Face (Apache-2.0), revision 27d2b6e",
+  { x: 0.75, y: 6.9, w: 11.0, h: 0.3, fontSize: 11, color: C.accent4 });
+s.addNotes("About 1.5 minutes. The data: about 334 thousand public Google Play reviews of the apps of 16 Nigerian banks. Stars become labels: one or two stars negative, four or five positive, three stars left out. Key point: the labels come from stars, nobody checked the text, so some are wrong; I come back to this at the end. The chart shows the cleaning: remove empty and 3-star reviews; keep each repeated text once, because copies in both training and test would be cheating; remove texts rated both high and low; keep English reviews; merge near-copies like 'Great app!!' and 'great app'; set Zenith Bank aside for the extension; and draw a random sample of 100 thousand.");
 
-// ================================================================== 5. Fair comparison
-s = content("Data", "A fair comparison: same data, two test sets");
-const boxes = [
-  ["Train", "80,000", "models learn from these", C.accent1, 0.75],
-  ["Validation", "10,000", "choose settings, stop training", C.accent5, 3.85],
-  ["Test", "10,000", "final exam, 15 known banks", C.accent4, 6.95],
-];
-boxes.forEach(([h, v, d, col, x]) => {
-  card(s, x, 1.5, 2.85, 1.9, col);
-  text(s, h, { x: x + 0.25, y: 1.65, w: 2.4, h: 0.4, fontSize: 18, bold: true, color: C.background1 });
-  text(s, v, { x: x + 0.25, y: 2.05, w: 2.4, h: 0.65, fontSize: 32, bold: true, color: C.background1 });
-  text(s, d, { x: x + 0.25, y: 2.75, w: 2.4, h: 0.55, fontSize: 14, color: C.background1 });
-});
-card(s, 10.05, 1.5, 2.55, 1.9, C.accent2);
-text(s, "Unseen bank", { x: 10.3, y: 1.65, w: 2.1, h: 0.4, fontSize: 18, bold: true, color: C.background1 });
-text(s, "12,041", { x: 10.3, y: 2.05, w: 2.1, h: 0.65, fontSize: 32, bold: true, color: C.background1 });
-text(s, "Zenith Bank, never trained on", { x: 10.3, y: 2.75, w: 2.1, h: 0.55, fontSize: 14, color: C.background1 });
-text(s, "100,000 reviews from 15 banks", { x: 0.75, y: 3.5, w: 9.05, h: 0.35, fontSize: 14, color: C.accent4, align: "center" });
-text(s, "Extension", { x: 10.05, y: 3.5, w: 2.55, h: 0.35, fontSize: 14, color: C.accent4, align: "center" });
-const rules = [
-  "Split 80 / 10 / 10, keeping each bank’s share and the positive/negative balance (seed 42)",
-  "No review or near-copy appears in two sets, and no Zenith text in training (checked in code)",
-  "TF-IDF statistics and the GRU vocabulary are learned from the training set only",
-  "Both test sets were used once, after the models were frozen",
-];
-text(s, rules.map((r, i) => ({ text: r, options: { bullet: true, breakLine: i < rules.length - 1, paraSpaceAfter: 8 } })),
-  { x: 0.75, y: 4.25, w: 11.8, h: 2.4, fontSize: 18 });
-s.addNotes("Both models use exactly the same saved splits: 80 thousand reviews to train, 10 thousand to choose settings, and 10 thousand as the final exam. The test set was used only once, at the very end. As an extension, the reviews of Zenith Bank were removed before anything was trained. They form a second test: can the models handle a bank they have never seen? I also made sure no review, or a near-copy of it, appears in two sets, otherwise the scores would be inflated.");
-
-// ================================================================== 6. Models
-pres.addSection({ title: "Models" });
-s = content("Models", "Two models for the same task");
-card(s, 0.75, 1.5, 5.75, 4.6); card(s, 6.85, 1.5, 5.75, 4.6);
-text(s, "Traditional: TF-IDF + logistic regression", { x: 1.05, y: 1.7, w: 5.2, h: 0.5, fontSize: 20, bold: true, color: C.text2 });
-const lrItems = [
-  "Each review becomes a vector of word and word-pair weights (TF-IDF)",
-  "Logistic regression learns one weight per feature",
-  "92,416 features: unigrams + bigrams, e.g. “not bad”",
-  "Setting chosen from 6 options on validation (C = 4)",
-];
-text(s, lrItems.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < lrItems.length - 1, paraSpaceAfter: 10 } })),
-  { x: 1.05, y: 2.4, w: 5.2, h: 3.4, fontSize: 17 });
-text(s, "Neural: embeddings + GRU", { x: 7.15, y: 1.7, w: 5.2, h: 0.5, fontSize: 20, bold: true, color: C.text2 });
-const gruItems = [
-  "Words → embeddings (100 dimensions, learned from scratch)",
-  "One GRU layer (128 units) reads the review in order",
-  "Its last state → probability of positive",
-  "1,140,049 parameters; Adam, early stopping; 3 runs (seeds 42, 1, 2)",
-];
-text(s, gruItems.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < gruItems.length - 1, paraSpaceAfter: 10 } })),
-  { x: 7.15, y: 2.4, w: 5.2, h: 3.4, fontSize: 17 });
-text(s, "Reference: majority class (always predicts the most common label)", { x: 0.75, y: 6.35, w: 11.8, h: 0.4, fontSize: 15, color: C.accent4 });
-s.addNotes("The traditional model turns each review into TF-IDF weights for words and word pairs. TF-IDF gives high weight to words that are frequent in a review but rare overall. Logistic regression then learns one weight per feature: positive weights push toward positive. I tried six settings and picked the best on validation. The neural model maps each word to a learned vector, then a GRU reads the vectors in order and keeps a running memory. Its final state goes to a classifier. I trained it three times with different random seeds to see how much results vary. The majority-class model is a sanity check.");
+// ================================================================== 4. Setup: splits + models
+s = content("Data", "Setup: same data, two models");
+[["Train", "80,000", "models learn", C.accent1, 0.75], ["Validation", "10,000", "choose settings", C.accent5, 3.85],
+ ["Test", "10,000", "final exam, used once", C.accent4, 6.95], ["Unseen bank", "12,041", "Zenith, never trained on", C.accent2, 10.05]]
+  .forEach(([h, v, d, col, x]) => {
+    const w = x > 10 ? 2.55 : 2.85;
+    card(s, x, 1.45, w, 1.45, col);
+    text(s, [{ text: h + "  ", options: { fontSize: 16, bold: true } }, { text: v, options: { fontSize: 26, bold: true } }],
+      { x: x + 0.2, y: 1.55, w: w - 0.4, h: 0.65, color: C.background1, valign: "middle" });
+    text(s, d, { x: x + 0.2, y: 2.25, w: w - 0.4, h: 0.5, fontSize: 14, color: C.background1 });
+  });
+text(s, "100,000 reviews from 15 banks, split 80/10/10 by bank and sentiment  ·  no review or near-copy in two sets (checked in code)",
+  { x: 0.75, y: 3.0, w: 11.85, h: 0.4, fontSize: 14, color: C.accent4 });
+card(s, 0.75, 3.6, 5.75, 2.85); card(s, 6.85, 3.6, 5.75, 2.85);
+text(s, "TF-IDF + logistic regression", { x: 1.05, y: 3.75, w: 5.2, h: 0.45, fontSize: 20, bold: true, color: C.text2 });
+const lrB = ["Weights for words and word pairs (92,416 features)", "One learned weight per feature, summed up", "Best of 6 settings on validation"];
+text(s, lrB.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < lrB.length - 1, paraSpaceAfter: 8 } })),
+  { x: 1.05, y: 4.3, w: 5.2, h: 2.0, fontSize: 16 });
+text(s, "Embeddings + GRU", { x: 7.15, y: 3.75, w: 5.2, h: 0.45, fontSize: 20, bold: true, color: C.text2 });
+const gruB = ["Words → embeddings → one GRU layer → probability", "Reads words in order; 1.14 million parameters", "Early stopping; 3 runs (seeds 42, 1, 2)"];
+text(s, gruB.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < gruB.length - 1, paraSpaceAfter: 8 } })),
+  { x: 7.15, y: 4.3, w: 5.2, h: 2.0, fontSize: 16 });
+text(s, "Reference: majority class (always predicts the most common label)", { x: 0.75, y: 6.6, w: 11.0, h: 0.35, fontSize: 13, color: C.accent4 });
+s.addNotes("About 1.5 minutes. Both models use exactly the same saved data: 80 thousand reviews to learn from, 10 thousand to choose settings, and 10 thousand as the final exam, used only once at the end. For the extension, all Zenith Bank reviews were kept out of training as a second exam. No review or near-copy appears in two sets; the code checks this. The two models: logistic regression gives each word and word pair a learned weight and adds them up; I picked the best of six settings on validation. The GRU turns words into learned vectors and reads them in order with a running memory, then outputs a probability. I trained it three times with different seeds to see the variation. The majority class is a sanity check.");
 
 // ================================================================== 7. Quality
 pres.addSection({ title: "Results" });
@@ -214,7 +171,7 @@ s.addChart(pres.charts.BAR, [{ name: "Macro-F1", labels: ["Majority class", "TF-
 stat(s, 8.0, 1.5, 4.6, "+0.002", "GRU advantage, about the same as its own run-to-run spread (± 0.002)");
 stat(s, 8.0, 3.5, 4.6, "p = 0.23", "McNemar test: no evidence that either model makes fewer errors");
 text(s, "Both score evenly on positive and negative reviews (F1 0.905–0.910).", { x: 8.0, y: 5.6, w: 4.6, h: 0.8, fontSize: 16 });
-s.addNotes("This is the main result. Macro-F1 is the average of the F1 scores of the two classes, so both classes count equally. The majority class gets 0.34. Logistic regression gets 0.906 and the GRU 0.908 on average. The GRU is ahead by 0.002, but its three runs differ from each other by about the same amount. McNemar's test looks only at reviews where one model is right and the other wrong: 271 versus 243. The p-value is 0.23, so the difference could easily be chance.");
+s.addNotes("About 1 minute. This is the main result. Macro-F1 is the average of the F1 scores of the two classes, so both classes count equally. The majority class gets 0.34. Logistic regression gets 0.906 and the GRU 0.908 on average. The GRU is ahead by 0.002, but its three runs differ from each other by about the same amount. McNemar's test looks only at reviews where one model is right and the other wrong: 271 versus 243. The p-value is 0.23, so the difference could easily be chance.");
 
 // ================================================================== 8. Cost
 s = content("Results", "Result 2: the GRU costs far more");
@@ -235,7 +192,7 @@ cost.forEach(([h, lr, gru, ratio], i) => {
 });
 text(s, "Same 2-core CPU, no GPU. GRU training includes a validation check after each epoch; a GPU would shrink its training time.",
   { x: 0.75, y: 6.1, w: 11.8, h: 0.6, fontSize: 15, color: C.accent4 });
-s.addNotes("For the same quality, the costs are very different. On the same two-core CPU, logistic regression trains in under 3 seconds; the GRU takes about 5 minutes per run. Predicting 10 thousand reviews takes 0.18 seconds versus about 1.1 seconds, and the GRU uses almost three times the memory. A GPU would make the GRU faster, so these ratios are for CPU training only.");
+s.addNotes("About 45 seconds. For the same quality, the costs are very different. On the same two-core CPU, logistic regression trains in under 3 seconds; the GRU takes about 5 minutes per run. Predicting 10 thousand reviews takes 0.18 seconds versus about 1.1 seconds, and the GRU uses almost three times the memory. A GPU would make the GRU faster, so these ratios are for CPU training only.");
 
 // ================================================================== 9. Unseen bank
 s = content("Results", "Extension: a bank the models never saw");
@@ -261,120 +218,51 @@ unseen.forEach(([h, b], i) => {
   text(s, h, { x: 8.0, y: 1.5 + i * 1.25, w: 4.6, h: 0.4, fontSize: 19, bold: true, color: C.text2 });
   text(s, b, { x: 8.0, y: 1.9 + i * 1.25, w: 4.6, h: 0.75, fontSize: 16 });
 });
-s.addNotes("For the extension, the models were trained without any Zenith Bank reviews, then tested on all 12 thousand of them. Both lose about 0.02 macro-F1, so they mostly learned general sentiment language, not bank-specific words. The drop comes from positive reviews, which become harder to recognise. The two models are still tied. Note the chart's axis starts at 0.8 to make the small drop visible. One held-out bank is evidence for one bank, not proof for all banks.");
+s.addNotes("About 1 minute. For the extension, the models were trained without any Zenith Bank reviews, then tested on all 12 thousand of them. Both lose about 0.02 macro-F1, so they mostly learned general sentiment language, not bank-specific words. The drop comes from positive reviews, which become harder to recognise. The two models are still tied. Note the chart's axis starts at 0.8 to make the small drop visible. One held-out bank is evidence for one bank, not proof for all banks.");
 
-// ================================================================== 10. Error types
+
+// ================================================================== 8. Errors
 pres.addSection({ title: "Error analysis" });
-s = content("Error analysis", "Where the models struggle");
-s.addChart(pres.charts.BAR, [
-  { name: "TF-IDF + LR", labels: ["All reviews", "Negation (not, never…)", "Contrast (but, however…)", "Very short (1–3 words)"], values: [9.4, 10.3, 14.6, 9.0] },
-  { name: "GRU", labels: ["All reviews", "Negation (not, never…)", "Contrast (but, however…)", "Very short (1–3 words)"], values: [9.1, 9.4, 12.8, 10.1] },
-], Object.assign({
-  x: 0.6, y: 1.4, w: 7.6, h: 5.2, barDir: "col", barGrouping: "clustered", chartColors: [HEX.accent4, HEX.accent1],
-  showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0\"%\"", dataLabelFontSize: 13, dataLabelColor: HEX.dk1,
-  catAxisLabelFontSize: 13, catAxisLabelColor: HEX.dk1, valAxisLabelFontSize: 12, valAxisLabelColor: HEX.accent4,
-  valAxisMinVal: 0, valAxisMaxVal: 16, valAxisMajorUnit: 4, valAxisLabelFormatCode: "0\"%\"",
-  valGridLine: { color: "E3E8EE", size: 0.5 }, catGridLine: { style: "none" }, showLegend: true, legendPos: "b",
-  legendFontSize: 14, legendColor: HEX.dk1, showTitle: true, title: "Error rate on the main test set",
-  titleFontSize: 15, titleColor: HEX.dk2, barGapWidthPct: 60, objectName: "errors-chart",
-}, chartText));
-const errs = [
-  ["“But” is hardest", "Reviews with contrast words have the highest error rate for both models."],
-  ["GRU slightly better", "on contrast and negation, as hypothesised, but the gaps are small."],
-  ["LR slightly better", "on very short reviews."],
-];
-errs.forEach(([h, b], i) => {
-  text(s, h, { x: 8.6, y: 1.6 + i * 1.45, w: 4.0, h: 0.4, fontSize: 19, bold: true, color: C.text2 });
-  text(s, b, { x: 8.6, y: 2.0 + i * 1.45, w: 4.0, h: 0.9, fontSize: 16 });
-});
-text(s, "LR learned “not bad” as a positive word pair.", { x: 8.6, y: 6.0, w: 4.0, h: 0.6, fontSize: 15, italic: true, color: C.accent4 });
-s.addNotes("I grouped test reviews by simple word rules. Reviews with 'but' or 'however' are the hardest for both models: about 13 to 15 percent wrong versus 9 percent overall. The GRU does a bit better on contrast and negation, which matches the hypothesis, while logistic regression does a bit better on very short reviews. These differences are small and not statistically significant overall, so I treat them as hints. Interesting detail: logistic regression partly handles negation through word pairs, 'not bad' is one of its strongest positive features.");
-
-// ================================================================== 11. Error reading
-s = content("Error analysis", "Many “errors” are really label problems");
-const cats = [
-  ["41%", "Text contradicts the stars", "“This app is useless…” with 5 stars", C.accent3],
-  ["31%", "Genuine model error", "Text and stars agree, model wrong", C.text2],
-  ["16%", "No clear sentiment", "“How do I register for the mobile?”", C.accent4],
-  ["12%", "Mixed opinion", "“Great app but … Fix this!”", C.accent4],
-];
-cats.forEach(([pct, h, ex, col], i) => {
+s = content("Error analysis", "What the errors show");
+[["41%", "Text contradicts the stars", "“This app is useless…” with 5 stars", C.accent3],
+ ["31%", "Genuine model error", "Text and stars agree, model wrong", C.text2],
+ ["16%", "No clear sentiment", "“How do I register for the mobile?”", C.accent4],
+ ["12%", "Mixed opinion", "“Great app but … Fix this!”", C.accent4]].forEach(([pct, h, ex, col], i) => {
   const x = 0.75 + i * 3.05;
-  card(s, x, 1.5, 2.8, 3.9);
-  text(s, pct, { x: x + 0.25, y: 1.7, w: 2.3, h: 1.0, fontSize: 54, bold: true, color: col, valign: "bottom" });
-  text(s, h, { x: x + 0.25, y: 2.85, w: 2.3, h: 0.8, fontSize: 18, bold: true, color: C.text2 });
-  text(s, ex, { x: x + 0.25, y: 3.75, w: 2.3, h: 1.4, fontSize: 15, italic: true });
+  card(s, x, 1.45, 2.8, 3.35);
+  text(s, pct, { x: x + 0.25, y: 1.55, w: 2.3, h: 0.95, fontSize: 50, bold: true, color: col, valign: "bottom" });
+  text(s, h, { x: x + 0.25, y: 2.6, w: 2.3, h: 0.75, fontSize: 18, bold: true, color: C.text2 });
+  text(s, ex, { x: x + 0.25, y: 3.4, w: 2.3, h: 1.3, fontSize: 15, italic: true });
 });
-text(s, "150 random test errors read one by one. About 57% are not real model mistakes: noisy star labels limit the score that any model can reach.",
-  { x: 0.75, y: 5.7, w: 11.8, h: 0.75, fontSize: 18, bold: true, color: C.text2 });
-text(s, "First-pass categories assigned with AI assistance (see disclosure).", { x: 0.75, y: 6.5, w: 11.0, h: 0.35, fontSize: 12, color: C.accent4 });
-s.addNotes("To understand the errors, I read 150 random mistakes. The biggest group, 41 percent, are reviews whose text contradicts the stars, for example 'This app is useless' with five stars. The model is actually reading the text correctly; the label is wrong. Another 16 percent have no sentiment at all, like questions. Only about a third are clear model mistakes. So noisy labels are a major reason scores stop around 91 percent.");
+text(s, "150 random test errors read one by one: about 57% are label problems, not real model mistakes.",
+  { x: 0.75, y: 5.05, w: 11.85, h: 0.45, fontSize: 18, bold: true, color: C.text2 });
+text(s, "Hardest for both models: reviews with “but” or “however” (13–15% wrong vs 9% overall). The GRU is slightly better there, as hypothesised, but the gap is small.",
+  { x: 0.75, y: 5.6, w: 11.85, h: 0.8, fontSize: 16 });
+text(s, "First-pass categories assigned with AI assistance (see disclosure).", { x: 0.75, y: 6.6, w: 11.0, h: 0.3, fontSize: 12, color: C.accent4 });
+s.addNotes("About 1.25 minutes. I read 150 random mistakes. The biggest group, 41 percent, are reviews whose text contradicts the stars, like 'This app is useless' with five stars: the model reads the text correctly, the label is wrong. Another 16 percent have no sentiment, like questions. Only about a third are real model mistakes. So noisy labels are a big reason scores stop around 91 percent. By review type, reviews with 'but' or 'however' are hardest for both models; the GRU does a bit better there, which fits the hypothesis, but the difference is small.");
 
-// ================================================================== 12. Conclusion
+// ================================================================== 9. Conclusion
 pres.addSection({ title: "Conclusion" });
 s = content("Conclusion", "Conclusion");
-const concl = [
-  ["Same quality", "Macro-F1 about 0.91 on the main test and 0.88 on an unseen bank, with no significant difference.", C.text2],
-  ["Very different cost", "Logistic regression trains about 117× faster on a CPU: the practical choice for this task.", C.accent2],
-  ["Labels set the limit", "Many remaining errors come from stars that contradict the text, not from the models.", C.accent3],
-];
-concl.forEach(([h, b, col], i) => {
-  const y = 1.55 + i * 1.6;
-  s.addShape(pres.shapes.OVAL, { x: 0.75, y: y + 0.05, w: 0.7, h: 0.7, fill: { color: col }, line: { color: col }, objectName: name("num") });
-  text(s, String(i + 1), { x: 0.75, y: y + 0.05, w: 0.7, h: 0.7, fontSize: 24, bold: true, color: C.background1, align: "center", valign: "middle" });
-  text(s, h, { x: 1.75, y: y, w: 10.8, h: 0.5, fontSize: 24, bold: true, color: C.text2 });
-  text(s, b, { x: 1.75, y: y + 0.55, w: 10.8, h: 0.75, fontSize: 18 });
-});
-text(s, "Why no GRU advantage? Reviews are short (median 12 words), sentiment sits in a few strong words, and the GRU learns from scratch on 80,000 reviews.",
-  { x: 0.75, y: 6.25, w: 11.8, h: 0.6, fontSize: 15, color: C.accent4 });
-s.addNotes("To answer the research question: the two pipelines reach the same quality, about 0.91, and both transfer reasonably to a new bank. But logistic regression is more than a hundred times cheaper to train, so for this task it is the better practical choice. And the main limit is the labels, not the models. Why didn't the GRU win? Reviews are short, sentiment is carried by a few strong words that bigrams already capture, and the GRU has no pretrained knowledge.");
-
-// ================================================================== 13. Limitations
-s = content("Conclusion", "Limitations and next steps");
-text(s, "Limitations", { x: 0.75, y: 1.5, w: 5.6, h: 0.5, fontSize: 22, bold: true, color: C.text2 });
-const lims = [
-  "Labels come from stars and are noisy",
-  "Removing conflicting texts dropped common phrases like “good”",
-  "English filter checked on small samples only",
-  "Unseen-bank result rests on one bank",
-  "Small tuning budget; CPU-only timings",
-];
-text(s, lims.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < lims.length - 1, paraSpaceAfter: 10 } })),
-  { x: 0.75, y: 2.1, w: 5.6, h: 3.8, fontSize: 18 });
-card(s, 6.85, 1.5, 5.75, 4.4);
-text(s, "Next steps", { x: 7.15, y: 1.7, w: 5.2, h: 0.5, fontSize: 22, bold: true, color: C.accent2 });
-const next = [
-  "Check labels by hand for a test sample",
-  "Try pretrained embeddings or a small pretrained Transformer",
-  "Hold out more banks, one at a time",
-  "Test on newer reviews (2024 onward)",
-];
-text(s, next.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < next.length - 1, paraSpaceAfter: 10 } })),
-  { x: 7.15, y: 2.3, w: 5.2, h: 3.4, fontSize: 18 });
-s.addNotes("The main limitations: star labels are noisy; removing conflicting texts dropped some very common phrases; the English filter was only checked on samples; the unseen-bank test uses one bank; and timings are CPU-only. Next steps would be to check a test sample by hand, try pretrained models, and hold out more banks.");
-
-// ================================================================== 14. Disclosure + references
-s = content("Conclusion", "AI disclosure and references");
-text(s, "AI assistance", { x: 0.75, y: 1.5, w: 5.6, h: 0.45, fontSize: 20, bold: true, color: C.text2 });
-const ai = [
-  "ChatGPT: project scoping, proposal and proposal slides",
-  "Claude (Anthropic): wrote and ran the data, training and evaluation code; first-pass error categories; drafted the report and these slides",
-  "Scope and extension decisions by the author; all numbers from code run on the real data",
-];
-text(s, ai.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < ai.length - 1, paraSpaceAfter: 8 } })),
-  { x: 0.75, y: 2.0, w: 5.6, h: 3.3, fontSize: 15 });
-text(s, [{ text: "Code and data:", options: { breakLine: true } }, { text: "github.com/mbengue0/nigerian-bank-sentiment" }], { x: 0.75, y: 5.4, w: 5.6, h: 0.75, fontSize: 15, bold: true, color: C.text2 });
-text(s, "References", { x: 6.85, y: 1.5, w: 5.75, h: 0.45, fontSize: 20, bold: true, color: C.text2 });
-const refs = [
-  "Federal University Lokoja. Nigerian Banks: Bank Reviews Dataset Collection. Hugging Face, rev. 27d2b6e.",
-  "Cho et al. (2014). Learning Phrase Representations using RNN Encoder–Decoder for Statistical Machine Translation. EMNLP.",
-  "Jurafsky & Martin. Speech and Language Processing, 3rd ed. draft.",
-  "McNemar (1947). Psychometrika 12(2).",
-  "Pedregosa et al. (2011). Scikit-learn. JMLR 12.  Paszke et al. (2019). PyTorch. NeurIPS.",
-];
-text(s, refs.map((t, i) => ({ text: t, options: { breakLine: i < refs.length - 1, paraSpaceAfter: 8 } })),
-  { x: 6.85, y: 2.0, w: 5.75, h: 4.3, fontSize: 13 });
-s.addNotes("Finally, as required, the AI disclosure: ChatGPT helped with the proposal stage, and Claude helped write and run the code and draft the report and slides. All decisions on scope were mine, and all numbers come from code run on the real data. The code and data are on GitHub. Thank you, I am happy to take questions.");
+[["Same quality", "Macro-F1 about 0.91 on the test set and 0.88 on an unseen bank; no significant difference.", C.text2],
+ ["Very different cost", "Logistic regression trains about 117× faster: the practical choice for this task.", C.accent2],
+ ["Labels set the limit", "Many remaining errors are stars that contradict the text, not model failures.", C.accent3]]
+  .forEach(([h, b, col], i) => {
+    const y = 1.4 + i * 1.15;
+    s.addShape(pres.shapes.OVAL, { x: 0.75, y: y + 0.05, w: 0.6, h: 0.6, fill: { color: col }, line: { color: col }, objectName: name("num") });
+    text(s, String(i + 1), { x: 0.75, y: y + 0.05, w: 0.6, h: 0.6, fontSize: 22, bold: true, color: C.background1, align: "center", valign: "middle" });
+    text(s, h, { x: 1.6, y: y, w: 11.0, h: 0.45, fontSize: 22, bold: true, color: C.text2 });
+    text(s, b, { x: 1.6, y: y + 0.47, w: 11.0, h: 0.5, fontSize: 17 });
+  });
+card(s, 0.75, 4.95, 5.75, 1.75); card(s, 6.85, 4.95, 5.75, 1.75);
+text(s, [{ text: "Limitations", options: { bold: true, fontSize: 16, color: C.text2, breakLine: true } },
+  { text: "Noisy star labels · one held-out bank · small tuning budget · CPU-only timings" }],
+  { x: 1.0, y: 5.1, w: 5.25, h: 1.5, fontSize: 14 });
+text(s, [{ text: "AI assistance", options: { bold: true, fontSize: 16, color: C.text2, breakLine: true } },
+  { text: "ChatGPT: proposal stage. Claude: code, experiments, report and slide drafts. Decisions by the author; all numbers from real runs." }],
+  { x: 7.1, y: 5.1, w: 5.25, h: 1.5, fontSize: 14 });
+text(s, "Code: github.com/mbengue0/nigerian-bank-sentiment   ·   References in the report", { x: 0.75, y: 6.85, w: 11.0, h: 0.3, fontSize: 12, color: C.accent4 });
+s.addNotes("About 1 minute. To answer the research question: both models reach the same quality, about 0.91, and both still work on a bank they never saw. Logistic regression is more than a hundred times cheaper to train, so it is the practical choice here. And the labels, not the models, are the main limit. Limitations: noisy labels, one held-out bank, a small tuning budget and CPU-only timings. As required, AI assistance is disclosed: ChatGPT helped at the proposal stage, Claude helped with code, experiments and drafting; the decisions were mine and all numbers come from real runs. Thank you, happy to take questions.");
 
 // ------------------------------------------------------------------ write
 (async () => {
