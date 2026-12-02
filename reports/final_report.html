@@ -61,7 +61,7 @@ code { font-family: "Courier New", "Liberation Mono", monospace; font-size: 10pt
 <p class="cap">Table 1. From raw reviews to the modelling data. Counts up to 196,317 reproduce an earlier inspection of the same files exactly.</p>
 <ul>
 <li><b>Duplicates and conflicts.</b> Texts were compared after trimming, lowercasing and collapsing whitespace. Each distinct text was kept once. Texts that received both positive and negative ratings were removed, because their label is ambiguous. This removed only 1,359 distinct texts, but they covered 95,109 raw reviews, including very common phrases such as “good” (16,797 occurrences, 93% with 4–5 stars).</li>
-<li><b>English filter.</b> A review was kept if at least half of its words are among the 50,000 most frequent English words in the <i>wordfreq</i> package. The off-the-shelf detector <i>langid</i> was tested first and rejected: it misjudged many short, capitalised or emoji-heavy English reviews and has no model for Yoruba, Hausa, Igbo or Nigerian Pidgin. In a random sample of 50 removed reviews, about 22 were misspelled one-word English reviews; all 60 sampled kept reviews were English.</li>
+<li><b>English filter.</b> A review was kept if at least half of its words are among the 50,000 most frequent English words in the <i>wordfreq</i> package. During development, the off-the-shelf detector <i>langid</i> was tested and rejected: it misjudged many short, capitalised or emoji-heavy English reviews and has no model for Yoruba, Hausa, Igbo or Nigerian Pidgin. In a random sample of 50 removed reviews read during development, about 22 were misspelled one-word English reviews; all 60 sampled kept reviews were English.</li>
 <li><b>Near-duplicates.</b> Reviews that match after also removing punctuation, digits and emoji (“Great app!!” and “great app”) were treated as one text. Group members were tracked across banks before deduplication.</li>
 <li><b>Held-out bank.</b> Zenith Bank was chosen before any test result was seen, because it is large and has many reviews of both classes. Reviews posted only under Zenith form the unseen-bank test set. The 1,112 texts that Zenith shares with other banks, near-copies included, were removed from both sides.</li>
 <li><b>Sampling and splits.</b> 100,000 reviews were drawn from the other 15 banks and split 80/10/10, both stratified by bank and label, with seed 42. Texts posted under several banks form their own “multi” group. A check in code confirms that no text or near-copy appears in two sets and that no Zenith text appears in training, validation or test.</li>
@@ -87,7 +87,7 @@ code { font-family: "Courier New", "Liberation Mono", monospace; font-size: 10pt
 <li><b>Metrics.</b> The primary metric is macro-F1, which gives both classes equal weight. Accuracy, per-class precision, recall and F1, and confusion matrices are also reported.</li>
 <li><b>One final evaluation.</b> All settings were chosen on validation. The test and Zenith sets were each used once, after the models were frozen and the code was committed.</li>
 <li><b>Significance.</b> McNemar’s test (with continuity correction) compares logistic regression with the GRU (seed 42) on the reviews where exactly one model is wrong.</li>
-<li><b>Cost.</b> All runs used the same CPU (2 cores, no GPU), with 2 PyTorch threads. Times are wall-clock. Inference time includes turning raw text into features or token ids. GRU training time includes the validation pass after each epoch. Peak memory is that of the whole Python process.</li>
+<li><b>Cost.</b> All runs used the same CPU (2 cores, no GPU), with 2 PyTorch threads. Times are wall-clock. Inference time includes turning raw text into features or token ids. GRU training time includes the validation pass after each epoch.</li>
 </ul>
 <p>A first run on all 16 banks, reported in the progress report, gave similar validation scores. After Zenith Bank was held out, the splits were rebuilt and every model was retrained; only the retrained models are reported below.</p>
 
@@ -110,12 +110,12 @@ code { font-family: "Courier New", "Liberation Mono", monospace; font-size: 10pt
 
 <h3>4.3 Computational cost</h3>
 <table>
-<tr><th>Model</th><th class="n">Training time</th><th class="n">Inference, 10,000 test reviews</th><th class="n">Peak memory</th><th class="n">Parameters</th></tr>
-<tr><td>TF-IDF + logistic regression</td><td class="n">2.6 s</td><td class="n">0.18 s</td><td class="n">351 MB</td><td class="n">92,417</td></tr>
-<tr><td>GRU (mean of 3 runs)</td><td class="n">300 s (236–359)</td><td class="n">1.11 s</td><td class="n">about 960 MB</td><td class="n">1,140,049</td></tr>
+<tr><th>Model</th><th class="n">Training time</th><th class="n">Inference, 10,000 test reviews</th><th class="n">Parameters</th></tr>
+<tr><td>TF-IDF + logistic regression</td><td class="n">2.6 s</td><td class="n">0.18 s</td><td class="n">92,417</td></tr>
+<tr><td>GRU (mean of 3 runs)</td><td class="n">300 s (236–359)</td><td class="n">1.11 s</td><td class="n">1,140,049</td></tr>
 </table>
 <p class="cap">Table 4. Cost on the same 2-core CPU. Logistic regression parameters = one weight per feature plus a bias.</p>
-<p>On this hardware the GRU took about 117 times longer to train and about 6 times longer to predict, with roughly 2.7 times the peak memory. A GPU would shrink the GRU’s training time, so these ratios are specific to CPU-only training.</p>
+<p>On this hardware the GRU took about 117 times longer to train and about 6 times longer to predict, and it has about 12 times more parameters. A GPU would shrink the GRU’s training time, so these ratios are specific to CPU-only training. <code>code.py</code> re-measures all times on the machine it runs on, so its printed timings will differ from this table; the quality scores do not depend on the machine’s speed.</p>
 
 <h3>4.4 Extension: unseen bank</h3>
 <table>
@@ -183,7 +183,7 @@ code { font-family: "Courier New", "Liberation Mono", monospace; font-size: 10pt
 <li><b>Claude (Anthropic)</b> assisted with implementation and writing. It wrote and ran the data preparation, training, evaluation and error-analysis scripts. It also assigned the first-pass categories for the language-filter samples and the 150 sampled errors, and drafted this report from the recorded outputs. All decisions on scope and the extension were made by the author.</li>
 <li>All numbers come from code run on the real dataset. No results, reviews or annotations were invented. A detailed log (<code>ASSISTANCE_LOG.md</code>) is included with the code.</li>
 </ul>
-<p><b>Code and reproducibility.</b> The submitted <code>code.py</code> runs the whole experiment end to end with <code>python code.py</code>: it reads <code>dataset.csv</code> from its own folder, trains and evaluates both models, and writes all results to a <code>results</code> folder (about 15–20 minutes on a 2-core CPU). <code>python code.py --rebuild-data</code> first recreates <code>dataset.csv</code> from the raw Hugging Face files; this was checked to give an identical file. After a full run, <code>python code.py --try "the app keeps crashing"</code> classifies new reviews with the saved models in a few seconds. The development version, split into one script per stage, and every intermediate result are at https://github.com/mbengue0/nigerian-bank-sentiment.</p>
+<p><b>Code and reproducibility.</b> The submission contains <code>report.pdf</code>, <code>code.py</code>, <code>dataset.csv</code> and <code>requirements.txt</code>. <code>dataset.csv</code> holds the raw data, unchanged: all 334,415 reviews from the 16 source files. Running <code>python code.py</code> does everything from that raw file: cleaning and preparation (Section 2), the splits, training of all models, the single final evaluation, and the error analysis. It prints every number reported here and saves them, with predictions, figures and the trained models, in a <code>results</code> folder (about 20 minutes on a 2-core CPU). The 150 hand-read error categories, a human annotation, are stored inside <code>code.py</code>, which recounts them against the models’ actual errors. If <code>dataset.csv</code> is missing, <code>code.py</code> downloads the pinned raw files from Hugging Face. The full run was tested in a fresh environment with the latest package versions and reproduced every number in this report. After a run, <code>python code.py --try "the app keeps crashing"</code> classifies new reviews with the saved models. A development version, split into one script per stage, is at https://github.com/mbengue0/nigerian-bank-sentiment.</p>
 
 <h2>References</h2>
 <ul class="refs">

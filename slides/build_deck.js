@@ -178,7 +178,7 @@ s = content("Results", "The simple model is far cheaper");
 const cost = [
   ["Training time", "2.6 s", "300 s", "about 117× longer"],
   ["Predicting 10,000 reviews", "0.18 s", "1.11 s", "about 6× longer"],
-  ["Peak memory", "351 MB", "~960 MB", "about 2.7× more"],
+  ["Model size (parameters)", "92,417", "1,140,049", "about 12× more"],
 ];
 cost.forEach(([h, lr, gru, ratio], i) => {
   const x = 0.75 + i * 4.05;
@@ -192,7 +192,7 @@ cost.forEach(([h, lr, gru, ratio], i) => {
 });
 text(s, "Same 2-core CPU, no GPU. GRU training includes a validation check after each epoch; a GPU would shrink its training time.",
   { x: 0.75, y: 6.1, w: 11.8, h: 0.6, fontSize: 15, color: C.accent4 });
-s.addNotes("About 45 seconds. For the same quality, the costs are very different. On the same two-core CPU, logistic regression trains in under 3 seconds; the GRU takes about 5 minutes per run. Predicting 10 thousand reviews takes 0.18 seconds versus about 1.1 seconds, and the GRU uses almost three times the memory. A GPU would make the GRU faster, so these ratios are for CPU training only.");
+s.addNotes("About 45 seconds. For the same quality, the costs are very different. On the same two-core CPU, logistic regression trains in under 3 seconds; the GRU takes about 5 minutes per run. Predicting 10 thousand reviews takes 0.18 seconds versus about 1.1 seconds, and the GRU is about 12 times bigger: 1.1 million parameters versus 92 thousand. A GPU would make the GRU faster, so these ratios are for CPU training only.");
 
 // ================================================================== 9. Unseen bank
 s = content("Results", "Still works on a bank it has never seen");

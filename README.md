@@ -6,11 +6,10 @@ Extension: both models are also tested on a bank never seen in training (Zenith 
 
 ## Quick start (submission version)
 
-    pip install pandas numpy scikit-learn torch scipy matplotlib
+    pip install -r requirements.txt
     python code.py
-    python code.py --try "the app keeps crashing"   # after one full run: classify your own reviews
 
-`code.py` is the whole project in one file. It needs `dataset.csv` in the same folder (build it with `python3 scripts/make_submission.py`, or let `code.py --rebuild-data` download and rebuild it). The numbered scripts below are the development version of the same pipeline, one file per stage.
+`code.py` is the whole project in one file. Starting from the raw reviews in `dataset.csv` (built by `python3 scripts/make_submission.py`, or downloaded automatically by `code.py` if missing), it cleans the data, splits it, trains both models, evaluates them and runs the error analysis. The numbered scripts below are the development version of the same pipeline, one file per stage.
 
 ## Setup
 

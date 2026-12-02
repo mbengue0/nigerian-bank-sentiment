@@ -36,3 +36,13 @@ Earlier sessions (per the handoff and slide 9): ChatGPT assisted with project sc
   identical, and a full run reproduces every reported number.
 - 30 Nov: Claude added `python code.py --try "review"` (classify new reviews with the saved models).
   Verified: a --quick run gives the same seed-42 and LR results as before.
+
+## 2 December 2026 — Claude, session 5
+- Following the instructor's submission rules, Claude restructured code.py so that "python code.py" does
+  everything from the raw data: dataset.csv now holds the 334,415 raw reviews (16 source files, unchanged).
+  The 150 hand-read error categories are stored in code.py. Memory figures were removed from the report and
+  slides because a single-process run cannot reproduce them.
+- Tested in a fresh environment with the latest package versions (pandas 3.1.2, numpy 2.5.5, scikit-learn 1.9.1,
+  torch 2.15.0): two full runs gave identical output, matching every number in the report; the prepared splits
+  are identical to the original ones; the automatic download path rebuilds a byte-identical dataset.csv.
+- Presentation shortened to 10 slides with plain-language titles; AI disclosure moved to its own last slide.
