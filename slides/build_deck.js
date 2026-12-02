@@ -254,15 +254,30 @@ s = content("Conclusion", "Conclusion");
     text(s, h, { x: 1.6, y: y, w: 11.0, h: 0.45, fontSize: 22, bold: true, color: C.text2 });
     text(s, b, { x: 1.6, y: y + 0.47, w: 11.0, h: 0.5, fontSize: 17 });
   });
-card(s, 0.75, 4.95, 5.75, 1.75); card(s, 6.85, 4.95, 5.75, 1.75);
-text(s, [{ text: "Limitations", options: { bold: true, fontSize: 16, color: C.text2, breakLine: true } },
-  { text: "Noisy star labels · one held-out bank · small tuning budget · CPU-only timings" }],
-  { x: 1.0, y: 5.1, w: 5.25, h: 1.5, fontSize: 14 });
-text(s, [{ text: "AI assistance", options: { bold: true, fontSize: 16, color: C.text2, breakLine: true } },
-  { text: "ChatGPT: proposal stage. Claude: code, experiments, report and slide drafts. Decisions by the author; all numbers from real runs." }],
-  { x: 7.1, y: 5.1, w: 5.25, h: 1.5, fontSize: 14 });
-text(s, "Code: github.com/mbengue0/nigerian-bank-sentiment   ·   References in the report", { x: 0.75, y: 6.85, w: 11.0, h: 0.3, fontSize: 12, color: C.accent4 });
-s.addNotes("About 1 minute. To answer the research question: both models reach the same quality, about 0.91, and both still work on a bank they never saw. Logistic regression is more than a hundred times cheaper to train, so it is the practical choice here. And the labels, not the models, are the main limit. Limitations: noisy labels, one held-out bank, a small tuning budget and CPU-only timings. As required, AI assistance is disclosed: ChatGPT helped at the proposal stage, Claude helped with code, experiments and drafting; the decisions were mine and all numbers come from real runs. Thank you, happy to take questions.");
+card(s, 0.75, 4.95, 11.85, 1.1);
+text(s, [{ text: "Limitations", options: { bold: true, fontSize: 17, color: C.text2, breakLine: true } },
+  { text: "Noisy star labels  ·  one held-out bank  ·  small tuning budget  ·  CPU-only timings" }],
+  { x: 1.05, y: 5.05, w: 11.3, h: 0.9, fontSize: 16, valign: "middle" });
+text(s, "Code: github.com/mbengue0/nigerian-bank-sentiment   ·   References in the report", { x: 0.75, y: 6.7, w: 11.0, h: 0.3, fontSize: 12, color: C.accent4 });
+s.addNotes("About 1 minute. To answer the research question: both models reach the same quality, about 0.91, and both still work on a bank they never saw. Logistic regression is more than a hundred times cheaper to train, so it is the practical choice here. And the labels, not the models, are the main limit. Limitations: noisy labels, one held-out bank, a small tuning budget and CPU-only timings.");
+
+// ================================================================== 10. AI assistance
+s = content("Conclusion", "AI assistance disclosure");
+[["ChatGPT", "Proposal stage", ["Project scoping", "Proposal drafting and proposal slides"], C.accent4, 0.75],
+ ["Claude (Anthropic)", "Implementation stage", ["Wrote and ran the data, training and evaluation code", "First-pass categories for the 150 hand-read errors", "Drafted the report and these slides"], C.text2, 6.85]]
+  .forEach(([h, sub, items, col, x]) => {
+    card(s, x, 1.5, 5.75, 3.4);
+    text(s, h, { x: x + 0.3, y: 1.7, w: 5.15, h: 0.5, fontSize: 24, bold: true, color: col });
+    text(s, sub, { x: x + 0.3, y: 2.2, w: 5.15, h: 0.4, fontSize: 16, italic: true, color: C.accent4 });
+    text(s, items.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < items.length - 1, paraSpaceAfter: 8 } })),
+      { x: x + 0.3, y: 2.8, w: 5.15, h: 2.0, fontSize: 17 });
+  });
+text(s, "My role: chose the scope, dataset, models and the unseen-bank extension, and reviewed the code and results.",
+  { x: 0.75, y: 5.2, w: 11.85, h: 0.5, fontSize: 18, bold: true, color: C.text2 });
+text(s, "All numbers come from code run on the real dataset; no data, results or annotations were invented.",
+  { x: 0.75, y: 5.75, w: 11.85, h: 0.45, fontSize: 16 });
+text(s, "Thank you. Questions?", { x: 0.75, y: 6.45, w: 11.0, h: 0.5, fontSize: 22, bold: true, color: C.accent2 });
+s.addNotes("About 20 seconds. As the course requires, my AI use: ChatGPT helped at the proposal stage. Claude helped write and run the code, made the first pass of the error categories, and drafted the report and slides. I chose the scope, the data, the models and the extension, and reviewed the results. All numbers come from real runs. Thank you, I am happy to take questions.");
 
 // ------------------------------------------------------------------ write
 (async () => {
