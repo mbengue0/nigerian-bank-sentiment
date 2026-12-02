@@ -46,3 +46,7 @@ Earlier sessions (per the handoff and slide 9): ChatGPT assisted with project sc
   torch 2.15.0): two full runs gave identical output, matching every number in the report; the prepared splits
   are identical to the original ones; the automatic download path rebuilds a byte-identical dataset.csv.
 - Presentation shortened to 10 slides with plain-language titles; AI disclosure moved to its own last slide.
+- Fixed a crash the student found on Windows/Python 3.9: a file named code.py shadows Python's standard
+  "code" module (imported by pdb, which PyTorch 2.8 imports), causing a circular import. code.py now removes
+  its own folder from the import path first. Reproduced the crash on Python 3.9 + PyTorch 2.8, then verified
+  the fixed file reproduces every reported number there and with the latest package versions.

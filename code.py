@@ -45,6 +45,16 @@ SECTIONS
     2. Train / validation / test split               6. Error analysis
     3. Majority class + TF-IDF / logistic regression 7. Summary, saved models
 """
+# ----------------------------------------------------------------------------- name-clash guard (keep first)
+# Python's standard library has its own module called "code" (the debugger pdb imports it, and PyTorch
+# imports pdb on some systems, e.g. Windows). Because this file is also called code.py, Python could load
+# this file instead and crash with a circular import. This script needs nothing from its own folder on the
+# import path, so remove that folder; "import code" then always finds Python's real module.
+import os
+import sys
+_HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:] = [p for p in sys.path if os.path.abspath(p or os.getcwd()) != _HERE]
+
 import argparse
 import hashlib
 import json
