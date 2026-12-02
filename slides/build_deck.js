@@ -80,7 +80,7 @@ s.addText([
 s.addNotes("About 15 seconds. Good morning. My project classifies Google Play reviews of Nigerian banking apps as positive or negative, and compares a classic model, TF-IDF with logistic regression, against a neural model, a GRU. I will cover the data, the two models, the results on quality and cost, an extra test on a bank the models never saw, and what the errors tell us.");
 
 // ================================================================== 2. Problem
-s = content("Introduction", "Problem and research question");
+s = content("Introduction", "Can a simple model sort reviews as well as a neural one?");
 text(s, "Banking app reviews describe transfer failures, login problems and good service, written informally and in large numbers.",
   { x: 0.75, y: 1.5, w: 5.6, h: 1.1, fontSize: 18 });
 card(s, 0.75, 2.85, 5.6, 1.15);
@@ -103,7 +103,7 @@ s.addNotes("About 1 minute. Banks receive thousands of app reviews. Reading them
 
 // ================================================================== 3. Data + cleaning
 pres.addSection({ title: "Data" });
-s = content("Data", "Data: 334,415 reviews of 16 Nigerian banks");
+s = content("Data", "334,415 real reviews of 16 Nigerian banking apps");
 text(s, "Google Play reviews of 16 Nigerian banks’ mobile apps, 2012–2024 (Hugging Face, Federal University Lokoja)",
   { x: 0.75, y: 1.45, w: 5.2, h: 0.9, fontSize: 16 });
 [["1–2 stars", "  →  Negative (0)", C.accent3], ["3 stars", "  →  excluded", C.accent4], ["4–5 stars", "  →  Positive (1)", C.accent2]]
@@ -132,7 +132,7 @@ text(s, "Source: “Nigerian Banks: Bank Reviews Dataset Collection”, Hugging 
 s.addNotes("About 1.5 minutes. The data: about 334 thousand public Google Play reviews of the apps of 16 Nigerian banks. Stars become labels: one or two stars negative, four or five positive, three stars left out. Key point: the labels come from stars, nobody checked the text, so some are wrong; I come back to this at the end. The chart shows the cleaning: remove empty and 3-star reviews; keep each repeated text once, because copies in both training and test would be cheating; remove texts rated both high and low; keep English reviews; merge near-copies like 'Great app!!' and 'great app'; set Zenith Bank aside for the extension; and draw a random sample of 100 thousand.");
 
 // ================================================================== 4. Setup: splits + models
-s = content("Data", "Setup: same data, two models");
+s = content("Data", "A fair race: same data, two models");
 [["Train", "80,000", "models learn", C.accent1, 0.75], ["Validation", "10,000", "choose settings", C.accent5, 3.85],
  ["Test", "10,000", "final exam, used once", C.accent4, 6.95], ["Unseen bank", "12,041", "Zenith, never trained on", C.accent2, 10.05]]
   .forEach(([h, v, d, col, x]) => {
@@ -158,7 +158,7 @@ s.addNotes("About 1.5 minutes. Both models use exactly the same saved data: 80 t
 
 // ================================================================== 7. Quality
 pres.addSection({ title: "Results" });
-s = content("Results", "Result 1: classification quality is a tie");
+s = content("Results", "Both models get about 9 out of 10 reviews right");
 s.addChart(pres.charts.BAR, [{ name: "Macro-F1", labels: ["Majority class", "TF-IDF + LR", "GRU (mean of 3)"], values: [0.338, 0.906, 0.908] }],
   Object.assign({
     x: 0.6, y: 1.4, w: 6.8, h: 5.2, barDir: "col", chartColors: [HEX.accent6, HEX.accent4, HEX.accent1],
@@ -168,13 +168,13 @@ s.addChart(pres.charts.BAR, [{ name: "Macro-F1", labels: ["Majority class", "TF-
     catGridLine: { style: "none" }, showLegend: false, showTitle: true, title: "Macro-F1, main test set (10,000 reviews)",
     titleFontSize: 15, titleColor: HEX.dk2, barGapWidthPct: 60, objectName: "quality-chart",
   }, chartText));
-stat(s, 8.0, 1.5, 4.6, "+0.002", "GRU advantage, about the same as its own run-to-run spread (± 0.002)");
-stat(s, 8.0, 3.5, 4.6, "p = 0.23", "McNemar test: no evidence that either model makes fewer errors");
+stat(s, 8.0, 1.5, 4.6, "A tie", "Accuracy 90.6% vs 90.8%; the GRU’s +0.002 is about its own run-to-run variation");
+stat(s, 8.0, 3.5, 4.6, "Could be luck", "McNemar test, p = 0.23: no evidence that either model makes fewer errors");
 text(s, "Both score evenly on positive and negative reviews (F1 0.905–0.910).", { x: 8.0, y: 5.6, w: 4.6, h: 0.8, fontSize: 16 });
 s.addNotes("About 1 minute. This is the main result. Macro-F1 is the average of the F1 scores of the two classes, so both classes count equally. The majority class gets 0.34. Logistic regression gets 0.906 and the GRU 0.908 on average. The GRU is ahead by 0.002, but its three runs differ from each other by about the same amount. McNemar's test looks only at reviews where one model is right and the other wrong: 271 versus 243. The p-value is 0.23, so the difference could easily be chance.");
 
 // ================================================================== 8. Cost
-s = content("Results", "Result 2: the GRU costs far more");
+s = content("Results", "The simple model is far cheaper");
 const cost = [
   ["Training time", "2.6 s", "300 s", "about 117× longer"],
   ["Predicting 10,000 reviews", "0.18 s", "1.11 s", "about 6× longer"],
@@ -195,7 +195,7 @@ text(s, "Same 2-core CPU, no GPU. GRU training includes a validation check after
 s.addNotes("About 45 seconds. For the same quality, the costs are very different. On the same two-core CPU, logistic regression trains in under 3 seconds; the GRU takes about 5 minutes per run. Predicting 10 thousand reviews takes 0.18 seconds versus about 1.1 seconds, and the GRU uses almost three times the memory. A GPU would make the GRU faster, so these ratios are for CPU training only.");
 
 // ================================================================== 9. Unseen bank
-s = content("Results", "Extension: a bank the models never saw");
+s = content("Results", "Still works on a bank it has never seen");
 s.addChart(pres.charts.BAR, [
   { name: "TF-IDF + LR", labels: ["Main test (15 known banks)", "Unseen Zenith Bank"], values: [0.906, 0.883] },
   { name: "GRU (mean of 3)", labels: ["Main test (15 known banks)", "Unseen Zenith Bank"], values: [0.908, 0.884] },
@@ -223,8 +223,8 @@ s.addNotes("About 1 minute. For the extension, the models were trained without a
 
 // ================================================================== 8. Errors
 pres.addSection({ title: "Error analysis" });
-s = content("Error analysis", "What the errors show");
-[["41%", "Text contradicts the stars", "“This app is useless…” with 5 stars", C.accent3],
+s = content("Error analysis", "Many “mistakes” are really wrong stars");
+[["41%", "Stars disagree with the words", "“This app is useless…” with 5 stars", C.accent3],
  ["31%", "Genuine model error", "Text and stars agree, model wrong", C.text2],
  ["16%", "No clear sentiment", "“How do I register for the mobile?”", C.accent4],
  ["12%", "Mixed opinion", "“Great app but … Fix this!”", C.accent4]].forEach(([pct, h, ex, col], i) => {
@@ -243,7 +243,7 @@ s.addNotes("About 1.25 minutes. I read 150 random mistakes. The biggest group, 4
 
 // ================================================================== 9. Conclusion
 pres.addSection({ title: "Conclusion" });
-s = content("Conclusion", "Conclusion");
+s = content("Conclusion", "Conclusion: the simple model is enough");
 [["Same quality", "Macro-F1 about 0.91 on the test set and 0.88 on an unseen bank; no significant difference.", C.text2],
  ["Very different cost", "Logistic regression trains about 117× faster: the practical choice for this task.", C.accent2],
  ["Labels set the limit", "Many remaining errors are stars that contradict the text, not model failures.", C.accent3]]
